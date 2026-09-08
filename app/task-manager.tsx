@@ -8,15 +8,10 @@ import {
   useTransition,
 } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { addTask } from "./actions";
+import { addTask, deleteTask, toggleTask } from "./actions";
 import TaskItem from "./task-item";
-
-type Task = {
-  id: string;
-  title: string;
-  done: boolean;
-  created_at: string;
-};
+import { Task } from "./types";
+import { reducer } from "./task.reducer";
 
 export default function TaskManager({
   initialTasks,
@@ -32,10 +27,7 @@ export default function TaskManager({
   }
 
   // Optimistic overlay on top of the real `tasks` state
-  const [optimisticTasks, addOptimisticTask] = useOptimistic(
-    tasks,
-    (state, newTask: Task) => [newTask, ...state],
-  );
+  const [optimisticTasks, setOptimisticTask] = useOptimistic(tasks, reducer);
 
   const [title, setTitle] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -94,11 +86,14 @@ export default function TaskManager({
     setErrorMsg(null);
 
     startTransition(async () => {
-      addOptimisticTask({
-        id: `temp-${Date.now()}`,
-        title: value,
-        done: false,
-        created_at: new Date().toISOString(),
+      setOptimisticTask({
+        type: "add",
+        task: {
+          id: `temp-${Date.now()}`,
+          title: value,
+          done: false,
+          created_at: new Date().toISOString(),
+        },
       });
 
       try {
@@ -106,6 +101,37 @@ export default function TaskManager({
       } catch {
         setErrorMsg("Failed to add task. Please try again.");
         setTitle(value); // restore what they typed so they don't lose it
+      }
+    });
+  }
+
+  function handleToggle(id: string, done: boolean) {
+    startTransition(async () => {
+      setOptimisticTask({
+        type: "toggle",
+        id,
+        done,
+      });
+
+      try {
+        await toggleTask(id, done);
+      } catch {
+        setErrorMsg("Failed to Mark Done. Please try again.");
+      }
+    });
+  }
+
+  function handleDelete(id: string) {
+    startTransition(async () => {
+      setOptimisticTask({
+        type: "delete",
+        id,
+      });
+
+      try {
+        await deleteTask(id);
+      } catch {
+        setErrorMsg("Failed to Delete. Please try again.");
       }
     });
   }
@@ -136,7 +162,12 @@ export default function TaskManager({
 
       <ul className="space-y-2">
         {optimisticTasks.map((task) => (
-          <TaskItem key={task.id} task={task} />
+          <TaskItem
+            key={task.id}
+            task={task}
+            onDelete={handleDelete}
+            onToggle={handleToggle}
+          />
         ))}
         {optimisticTasks.length === 0 && (
           <p className="text-sm text-neutral-400 text-center py-8">
