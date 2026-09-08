@@ -1,0 +1,149 @@
+"use client";
+
+import {
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import { createClient } from "@/utils/supabase/client";
+import { addTask } from "./actions";
+import TaskItem from "./task-item";
+
+type Task = {
+  id: string;
+  title: string;
+  done: boolean;
+  created_at: string;
+};
+
+export default function TaskManager({
+  initialTasks,
+}: {
+  initialTasks: Task[];
+}) {
+  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [prevInitialTasks, setPrevInitialTasks] = useState(initialTasks);
+
+  if (initialTasks !== prevInitialTasks) {
+    setPrevInitialTasks(initialTasks);
+    setTasks(initialTasks);
+  }
+
+  // Optimistic overlay on top of the real `tasks` state
+  const [optimisticTasks, addOptimisticTask] = useOptimistic(
+    tasks,
+    (state, newTask: Task) => [newTask, ...state],
+  );
+
+  const [title, setTitle] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+
+    const channel = supabase
+      .channel("tasks-changes")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "tasks" },
+        (payload) => {
+          setTasks((current) => {
+            if (current.some((t) => t.id === (payload.new as Task).id))
+              return current;
+            return [payload.new as Task, ...current];
+          });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "tasks" },
+        (payload) => {
+          setTasks((current) =>
+            current.map((task) =>
+              task.id === payload.new.id ? (payload.new as Task) : task,
+            ),
+          );
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "tasks" },
+        (payload) => {
+          setTasks((current) =>
+            current.filter((task) => task.id !== payload.old.id),
+          );
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    const value = title.trim();
+    setTitle("");
+    setErrorMsg(null);
+
+    startTransition(async () => {
+      addOptimisticTask({
+        id: `temp-${Date.now()}`,
+        title: value,
+        done: false,
+        created_at: new Date().toISOString(),
+      });
+
+      try {
+        await addTask(value);
+      } catch {
+        setErrorMsg("Failed to add task. Please try again.");
+        setTitle(value); // restore what they typed so they don't lose it
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={handleSubmit} className="flex gap-2">
+        <input
+          ref={inputRef}
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Add a task..."
+          className="flex-1 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100"
+        />
+        <button
+          type="submit"
+          disabled={isPending}
+          className="px-4 py-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-medium disabled:opacity-50"
+        >
+          Add
+        </button>
+      </form>
+
+      {errorMsg && (
+        <p className="text-sm text-red-600 dark:text-red-400">{errorMsg}</p>
+      )}
+
+      <ul className="space-y-2">
+        {optimisticTasks.map((task) => (
+          <TaskItem key={task.id} task={task} />
+        ))}
+        {optimisticTasks.length === 0 && (
+          <p className="text-sm text-neutral-400 text-center py-8">
+            No tasks yet.
+          </p>
+        )}
+      </ul>
+    </div>
+  );
+}

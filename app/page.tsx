@@ -1,8 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { logout } from "@/app/login/action";
-import AddTaskForm from "./add-task-form";
-import TaskList from "./task-list";
 import ThemeToggle from "./theme-toggle";
+import TaskManager from "./task-manager";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -31,15 +30,13 @@ export default async function Home() {
           </form>
         </div>
 
-        <AddTaskForm />
-
         {error && (
           <p className="text-sm text-red-600 dark:text-red-400">
             Failed to load tasks.
           </p>
         )}
 
-        <TaskList initialTasks={tasks ?? []} />
+        <TaskManager initialTasks={tasks ?? []} />
       </div>
     </div>
   );
