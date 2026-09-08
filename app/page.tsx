@@ -2,6 +2,7 @@ import { createClient } from "@/utils/supabase/server";
 import { logout } from "@/app/login/action";
 import AddTaskForm from "./add-task-form";
 import TaskList from "./task-list";
+import ThemeToggle from "./theme-toggle";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -14,10 +15,12 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-white dark:bg-neutral-900 px-4 py-6">
       <div className="max-w-md mx-auto space-y-4">
+        <ThemeToggle />
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
             Tasks
           </h1>
+
           <form action={logout}>
             <button
               type="submit"
