@@ -1,21 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Dispatch, SetStateAction } from "react";
 
-export default function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    const stored = localStorage.getItem("theme");
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)",
-    ).matches;
-    const shouldBeDark = stored ? stored === "dark" : prefersDark;
-
-    setIsDark(shouldBeDark);
-    document.documentElement.classList.toggle("dark", shouldBeDark);
-  }, []);
-
+export default function ThemeToggle({
+  isDark,
+  setIsDark,
+}: {
+  isDark: boolean;
+  setIsDark: Dispatch<SetStateAction<boolean>>;
+}) {
   function toggleTheme() {
     const newValue = !isDark;
     setIsDark(newValue);
