@@ -145,12 +145,12 @@ export default function TaskManager({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Add something…"
-          className="flex-1 px-4 py-3 rounded-full border border-[var(--color-border)] bg-transparent text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+          className="flex-1 px-4 py-3 rounded-full border border-border bg-transparent text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent"
         />
         <button
           type="submit"
           disabled={isPending}
-          className="px-5 py-3 rounded-full bg-[var(--color-accent)] text-white font-medium disabled:opacity-50"
+          className="px-5 py-3 rounded-full bg-accent text-white font-medium disabled:opacity-50"
         >
           Add
         </button>
@@ -161,18 +161,19 @@ export default function TaskManager({
       )}
 
       {optimisticTasks.length === 0 ? (
-        <p className="text-sm text-[var(--color-muted)] text-center py-12">
+        <p className="text-sm text-muted text-center py-12">
           Nothing on the list yet — add what you need.
         </p>
       ) : (
-        <div className="divide-y divide-[var(--color-border)]">
+        <div className="border-t border-border">
           {optimisticTasks.map((task) => (
-            <TaskItem
-              key={task.id}
-              task={task}
-              onToggle={handleToggle}
-              onDelete={handleDelete}
-            />
+            <div key={task.id} className="border-b border-border">
+              <TaskItem
+                task={task}
+                onToggle={handleToggle}
+                onDelete={handleDelete}
+              />
+            </div>
           ))}
         </div>
       )}

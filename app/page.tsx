@@ -1,7 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
-import { logout } from "@/app/login/action";
-import ThemeToggle from "./theme-toggle";
 import TaskManager from "./task-manager";
+import SettingsMenu from "./setting-menu";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -17,19 +16,9 @@ export default async function Home() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-xl font-semibold">Tasks</h1>
-            <p className="text-sm text-[var(--color-muted)]">shared list</p>
+            <p className="text-sm text-muted">shared list</p>
           </div>
-          <div className="flex items-center gap-4">
-            <ThemeToggle />
-            <form action={logout}>
-              <button
-                type="submit"
-                className="text-sm text-[var(--color-muted)]"
-              >
-                Log out
-              </button>
-            </form>
-          </div>
+          <SettingsMenu />
         </div>
 
         {error && (

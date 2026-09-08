@@ -12,18 +12,12 @@ export default function TaskItem({
   onDelete: (id: string) => void;
 }) {
   return (
-    <div
-      className={`flex items-center gap-3 py-4 pl-3 pr-1 border-l-2 transition-colors ${
-        task.done ? "border-transparent" : "border-[var(--color-accent)]"
-      }`}
-    >
+    <div className="flex items-center gap-3 py-4 px-1">
       <button
         onClick={() => onToggle(task.id, !task.done)}
         aria-label={task.done ? "Mark as not done" : "Mark as done"}
         className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors ${
-          task.done
-            ? "bg-[var(--color-accent)] border-[var(--color-accent)]"
-            : "border-[var(--color-muted)]"
+          task.done ? "bg-accent border-accent" : "border-muted"
         }`}
       >
         {task.done && (
@@ -41,11 +35,7 @@ export default function TaskItem({
       </button>
 
       <span
-        className={`flex-1 ${
-          task.done
-            ? "line-through text-[var(--color-muted)]"
-            : "text-[var(--color-text)]"
-        }`}
+        className={`flex-1 ${task.done ? "line-through text-muted" : "text-text"}`}
       >
         {task.title}
       </span>
@@ -56,7 +46,7 @@ export default function TaskItem({
           onDelete(task.id);
         }}
         aria-label="Delete task"
-        className="text-[var(--color-muted)] hover:text-[var(--color-text)] px-3 py-2"
+        className="text-muted hover:text-text px-3 py-2"
       >
         ✕
       </button>
