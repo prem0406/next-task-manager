@@ -1,7 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { logout } from "@/app/login/action";
 import AddTaskForm from "./add-task-form";
-import TaskItem from "./task-item";
+import TaskList from "./task-list";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -36,17 +36,7 @@ export default async function Home() {
           </p>
         )}
 
-        <ul className="space-y-2">
-          {tasks?.map((task) => (
-            <TaskItem key={task.id} task={task} />
-          ))}
-        </ul>
-
-        {tasks?.length === 0 && (
-          <p className="text-sm text-neutral-400 text-center py-8">
-            No tasks yet.
-          </p>
-        )}
+        <TaskList initialTasks={tasks ?? []} />
       </div>
     </div>
   );
