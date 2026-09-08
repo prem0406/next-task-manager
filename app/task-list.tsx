@@ -13,6 +13,13 @@ type Task = {
 
 export default function TaskList({ initialTasks }: { initialTasks: Task[] }) {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [prevInitialTasks, setPrevInitialTasks] = useState(initialTasks);
+
+  // Sync during render, not in an effect — avoids the cascading-render warning
+  if (initialTasks !== prevInitialTasks) {
+    setPrevInitialTasks(initialTasks);
+    setTasks(initialTasks);
+  }
 
   useEffect(() => {
     const supabase = createClient();
