@@ -1,5 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { logout } from "@/app/login/action";
+import AddTaskForm from "./add-task-form";
+import TaskItem from "./task-item";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -26,6 +28,8 @@ export default async function Home() {
           </form>
         </div>
 
+        <AddTaskForm />
+
         {error && (
           <p className="text-sm text-red-600 dark:text-red-400">
             Failed to load tasks.
@@ -34,26 +38,7 @@ export default async function Home() {
 
         <ul className="space-y-2">
           {tasks?.map((task) => (
-            <li
-              key={task.id}
-              className="flex items-center gap-3 px-3 py-3 rounded-lg border border-neutral-200 dark:border-neutral-700"
-            >
-              <input
-                type="checkbox"
-                checked={task.done}
-                readOnly
-                className="w-5 h-5"
-              />
-              <span
-                className={
-                  task.done
-                    ? "line-through text-neutral-400 dark:text-neutral-500"
-                    : "text-neutral-900 dark:text-neutral-100"
-                }
-              >
-                {task.title}
-              </span>
-            </li>
+            <TaskItem key={task.id} task={task} />
           ))}
         </ul>
 
