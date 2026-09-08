@@ -14,20 +14,22 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-white dark:bg-neutral-900 px-4 py-6">
       <div className="max-w-md mx-auto space-y-4">
-        <ThemeToggle />
-        <div className="flex items-center justify-between">
-          <h1 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
-            Tasks
-          </h1>
-
-          <form action={logout}>
-            <button
-              type="submit"
-              className="text-sm text-neutral-500 dark:text-neutral-400"
-            >
-              Log out
-            </button>
-          </form>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-xl font-semibold">Tasks</h1>
+            <p className="text-sm text-[var(--color-muted)]">shared list</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+            <form action={logout}>
+              <button
+                type="submit"
+                className="text-sm text-[var(--color-muted)]"
+              >
+                Log out
+              </button>
+            </form>
+          </div>
         </div>
 
         {error && (
