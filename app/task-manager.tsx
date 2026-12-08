@@ -7,7 +7,9 @@ import {
   useState,
   useTransition,
 } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { getClientDb } from "@/utils/firebase/client";
+import { serializeTask } from "@/utils/firebase/tasks";
 import { addTask, deleteTask, toggleTask } from "./actions";
 import TaskItem from "./task-item";
 import { Task } from "./types";
@@ -35,45 +37,26 @@ export default function TaskManager({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const supabase = createClient();
+    const db = getClientDb();
+    const tasksQuery = query(
+      collection(db, "tasks"),
+      orderBy("created_at", "desc"),
+    );
 
-    const channel = supabase
-      .channel("tasks-changes")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "tasks" },
-        (payload) => {
-          setTasks((current) => {
-            if (current.some((t) => t.id === (payload.new as Task).id))
-              return current;
-            return [payload.new as Task, ...current];
-          });
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "tasks" },
-        (payload) => {
-          setTasks((current) =>
-            current.map((task) =>
-              task.id === payload.new.id ? (payload.new as Task) : task,
-            ),
-          );
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "tasks" },
-        (payload) => {
-          setTasks((current) =>
-            current.filter((task) => task.id !== payload.old.id),
-          );
-        },
-      )
-      .subscribe();
+    const unsubscribe = onSnapshot(
+      tasksQuery,
+      (snapshot) => {
+        setTasks(
+          snapshot.docs.map((doc) => serializeTask(doc.id, doc.data())),
+        );
+      },
+      (error) => {
+        console.error("Realtime tasks listener error:", error);
+      },
+    );
 
     return () => {
-      supabase.removeChannel(channel);
+      unsubscribe();
     };
   }, []);
 

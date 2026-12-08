@@ -1,8 +1,9 @@
 # Next Task Manager
 
-A responsive shared task list built with Next.js and Supabase. It supports
-email/password authentication, optimistic task updates, live changes from
-Supabase Realtime, light and dark themes, and installable PWA metadata.
+A responsive shared task list built with Next.js and Firebase. It supports
+email/password authentication, HTTP-only session cookies for SSR, optimistic task
+updates, live changes from Cloud Firestore, light and dark themes, and
+installable PWA metadata.
 
 ## Deployed on vercel
 
@@ -12,8 +13,8 @@ https://next-task-manager-virid.vercel.app/
 
 - Add, complete, reopen, and delete tasks
 - Optimistic UI updates while server actions are running
-- Real-time insert, update, and delete synchronization
-- Supabase email/password authentication and logout
+- Real-time Cloud Firestore synchronization via `onSnapshot`
+- Firebase email/password authentication with HTTP-only session cookies and logout
 - Route protection that redirects unauthenticated users to `/login`
 - Persistent light/dark theme preference
 - Web app manifest and service worker registration
@@ -24,76 +25,64 @@ https://next-task-manager-virid.vercel.app/
 - React 19
 - TypeScript
 - Tailwind CSS 4
-- Supabase Auth, database, and Realtime
+- Firebase Auth, Cloud Firestore, and Firebase Admin SDK
 - ESLint 9
 
 ## Prerequisites
 
 - Node.js 20 or newer
 - npm
-- A Supabase project
+- A Firebase project
 
-## Supabase Setup
+## Firebase Setup
 
-1. Create a project in [Supabase](https://supabase.com).
-2. In **Authentication > Providers**, enable the Email provider.
-3. Create at least one user in **Authentication > Users**, or configure your
-   preferred Supabase sign-up flow.
-4. In the Supabase SQL editor, create the task table and policies:
+1. Create a project in the [Firebase Console](https://console.firebase.google.com).
+2. In **Build > Authentication > Sign-in method**, enable the **Email/Password** provider.
+3. In **Build > Authentication > Users**, add at least one user account.
+4. In **Build > Firestore Database**, create a Firestore database in production mode.
+5. Deploy or paste the rules from [firestore.rules](firestore.rules) under **Firestore Database > Rules**:
 
-```sql
-create table if not exists public.tasks (
-  id uuid primary key default gen_random_uuid(),
-  title text not null,
-  done boolean not null default false,
-  created_at timestamptz not null default now()
-);
+```text
+rules_version = '2';
 
-alter table public.tasks enable row level security;
-
-create policy "Authenticated users can read tasks"
-  on public.tasks
-  for select
-  to authenticated
-  using (true);
-
-create policy "Authenticated users can add tasks"
-  on public.tasks
-  for insert
-  to authenticated
-  with check (true);
-
-create policy "Authenticated users can update tasks"
-  on public.tasks
-  for update
-  to authenticated
-  using (true)
-  with check (true);
-
-create policy "Authenticated users can delete tasks"
-  on public.tasks
-  for delete
-  to authenticated
-  using (true);
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /tasks/{taskId} {
+      allow read, create, update, delete: if request.auth != null;
+    }
+  }
+}
 ```
 
-5. Enable Realtime for the `public.tasks` table in Supabase under
-   **Database > Replication**.
+These rules make the `tasks` collection shared across all authenticated users.
+Add a `user_id` field and check `resource.data.user_id == request.auth.uid` if
+tasks should be private per user.
 
-The policies above make the list shared across authenticated users. Add a
-`user_id` column and restrict the policies by owner if tasks must be private.
+6. Register a **Web app** in **Project settings > Your apps** to obtain the
+   public `NEXT_PUBLIC_FIREBASE_*` configuration values.
+7. Generate a service account key in **Project settings > Service accounts > Generate new private key**
+   for server-side session verification and Firestore writes.
 
 ## Environment Variables
 
-Copy the project values from **Project Settings > API** into a `.env.local`
-file in the repository root:
+Create a `.env.local` file in the repository root with both the public Firebase
+Web SDK config and the server-only Firebase Admin credentials:
 
 ```dotenv
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+NEXT_PUBLIC_FIREBASE_API_KEY=your-api-key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+NEXT_PUBLIC_FIREBASE_APP_ID=your-app-id
+
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxxxx@your-project-id.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
 
-Do not place a secret service-role key in this file or in browser-visible code.
+Keep `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` server-only (never
+prefix them with `NEXT_PUBLIC_`).
 
 ## Local Development
 
@@ -120,20 +109,22 @@ redirected to the login page.
 
 ```text
 app/
-  page.tsx             # Authenticated task list page
-  task-manager.tsx     # Task state and realtime subscriptions
-  task-item.tsx        # Individual task controls
-  actions.ts           # Supabase server actions
-  login/               # Login UI and authentication actions
-  setting-menu.tsx     # Theme and logout menu
-  theme-toggle.tsx     # Persistent theme switch
-  manifest.ts          # PWA web app manifest
-  register-sw.tsx      # Service worker registration
+  page.tsx              # Authenticated SSR task list page
+  task-manager.tsx      # Optimistic task state and Firestore realtime listener
+  task-item.tsx         # Individual task controls
+  actions.ts            # Firestore Admin server actions
+  api/session/route.ts  # HTTP-only Firebase session cookie endpoint
+  login/                # Login UI, client auth form, and logout action
+  setting-menu.tsx      # Theme and logout menu
+  theme-toggle.tsx      # Persistent theme switch
+  manifest.ts           # PWA web app manifest
+  register-sw.tsx       # Service worker registration
 public/
-  sw.js                # Service worker
-  icon-*.png           # PWA and touch icons
-utils/supabase/        # Browser, server, and middleware Supabase clients
-proxy.ts               # Authentication/session middleware
+  sw.js                 # Service worker
+  icon-*.png            # PWA and touch icons
+utils/firebase/         # Firebase client, admin, session, and task helpers
+firestore.rules         # Firestore security rules for authenticated access
+proxy.ts                # Session cookie route protection
 ```
 
 ## Deployment
@@ -145,7 +136,6 @@ npm run build
 npm run start
 ```
 
-Configure `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as environment variables in your hosting
-provider. Add the deployed URL to the Supabase authentication redirect settings
-when configuring additional auth flows or providers.
+Configure all `NEXT_PUBLIC_FIREBASE_*` and `FIREBASE_*` environment variables
+in your hosting provider (such as Vercel). If you deploy to a custom domain, add
+it to **Authentication > Settings > Authorized domains** in the Firebase Console.
